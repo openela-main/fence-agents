@@ -87,7 +87,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.2.1
-Release: 129%{?alphatag:.%{alphatag}}%{?dist}.29
+Release: 129%{?alphatag:.%{alphatag}}%{?dist}.32
 License: GPLv2+ and LGPLv2+
 Group: System Environment/Base
 URL: https://github.com/ClusterLabs/fence-agents
@@ -340,6 +340,11 @@ Patch1009: RHEL-148156-kubevirt-4-RHEL-142447-fix-bundled-pyasn1-CVE-2026-23490.
 Patch1010: RHEL-157189-fix-bundled-pyasn1-CVE-2026-30922.patch
 Patch1011: RHEL-178594-kubevirt-fix-bundled-urllib3-CVE-2026-44431.patch
 Patch1012: RHEL-217923-fix-bundled-pyasn1-CVE-2026-59886.patch
+Patch1013: RHEL-297570-1-kubevirt-certifi-use-system-ca-bundle-to-fix-CVEs.patch
+Patch1014: RHEL-294720-kubevirt-fix-bundled-oauthlib-CVE-2026-118669.patch
+Patch1015: RHEL-296268-fix-bundled-pyasn1-CVE-2026-119196.patch
+Patch1016: RHEL-296307-fix-bundled-pyasn1-CVE-2026-119194.patch
+Patch1017: RHEL-296414-RHEL-297971-fix-bundled-pyasn1-CVE-2026-119195-CVE-2026-119197.patch
 # cloud (x86_64 only)
 Patch2000: bz2218234-2-aws-fix-bundled-dateutil-CVE-2007-4559.patch
 Patch2001: RHEL-43568-2-aws-fix-bundled-urllib3-CVE-2024-37891.patch
@@ -350,6 +355,11 @@ Patch2005: RHEL-139756-fix-bundled-urllib3-CVE-2025-66471.patch
 Patch2006: RHEL-140783-RHEL-146288-fix-bundled-urllib3-CVE-2026-21441.patch
 Patch2007: RHEL-193803-fix-bundled-httplib2-CVE-2026-59939.patch
 Patch2008: RHEL-178594-fix-bundled-urllib3-CVE-2026-44431.patch
+Patch2009: RHEL-297570-2-azure-certifi-use-system-ca-bundle-to-fix-CVEs.patch
+Patch2010: RHEL-295961-google-httplib2-use-system-ca-bundle-to-fix-CVEs.patch
+Patch2011: RHEL-297153-aws-botocore-use-system-ca-bundle-to-fix-CVEs.patch
+Patch2012: RHEL-297570-3-aliyun-certifi-use-system-ca-bundle-to-fix-CVEs.patch
+Patch2013: RHEL-294720-fix-bundled-oauthlib-CVE-2026-118669.patch
 
 %if 0%{?fedora} || 0%{?rhel} > 7
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hds_cb hpblade ibmblade ibm_powervs ibm_vpc ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump kubevirt lpar mpath nutanix_ahv redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
@@ -716,6 +726,12 @@ pushd %{buildroot}/usr/lib/fence-agents/%{bundled_lib_dir}
 /usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=2 < %{PATCH1010}
 /usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 < %{PATCH1011}
 /usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 < %{PATCH1012}
+/usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 < %{PATCH1013}
+/usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 < %{PATCH1014}
+/usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 < %{PATCH1015}
+/usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 < %{PATCH1016}
+/usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 < %{PATCH1017}
+rm kubevirt/certifi/cacert.pem
 
 %ifarch x86_64
 /usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 < %{PATCH2000}
@@ -727,6 +743,14 @@ pushd %{buildroot}/usr/lib/fence-agents/%{bundled_lib_dir}
 /usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 < %{PATCH2006}
 /usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 < %{PATCH2007}
 /usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 < %{PATCH2008}
+/usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 < %{PATCH2009}
+/usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 < %{PATCH2010}
+/usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 < %{PATCH2011}
+/usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 < %{PATCH2012}
+/usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 < %{PATCH2013}
+rm azure/certifi/cacert.pem
+rm google/httplib2/cacerts.txt
+rm aws/botocore/cacert.pem
 %endif
 popd
 
@@ -809,6 +833,7 @@ Group: System Environment/Base
 Summary: Fence agent for Alibaba Cloud (Aliyun)
 Requires: fence-agents-common >= %{version}-%{release}
 Requires: python3-jmespath >= 0.9.0
+Requires: ca-certificates
 # python-pycryptodome bundle
 Provides: bundled(python-%{pycryptodome}) = %{pycryptodome_version}
 # python-aliyun-sdk-core bundle
@@ -888,6 +913,7 @@ Group: System Environment/Base
 Summary: Fence agent for Amazon AWS
 Requires: fence-agents-common >= %{version}-%{release}
 Requires: python3-boto3
+Requires: ca-certificates
 Provides: bundled(python3-%{botocore}) = %{botocore_version}
 Provides: bundled(python3-%{urllib3}) = %{urllib3_version}
 Provides: bundled(python3-%{requests}) = %{requests_version}
@@ -916,6 +942,7 @@ Group: System Environment/Base
 Summary: Fence agent for Azure Resource Manager
 Requires: fence-agents-common >= %{version}-%{release}
 Requires: python3-cryptography python3-jwt
+Requires: ca-certificates
 # azure
 Provides: bundled(python3-adal) = 1.2.7
 Provides: bundled(python3-azure-common) = 1.1.28
@@ -1118,6 +1145,7 @@ Summary: Fence agent for GCE (Google Cloud Engine)
 Requires: fence-agents-common >= %{version}-%{release}
 Requires: python3-google-api-client
 Requires: python3-pysocks
+Requires: ca-certificates
 # google cloud
 Provides: bundled(python-httplib2) = %{httplib2_version}
 Provides: bundled(python3-typing-extensions) = 4.1.1
@@ -1378,6 +1406,7 @@ Fence agent for use with kdump crash recovery service.
 License: GPLv2+ and LGPLv2+ and ASL 2.0 and BSD and BSD-2-Clause and BSD-3-Clause and ISC and MIT and MPL-2.0
 Summary: Fence agent for KubeVirt platform
 Requires: fence-agents-common = %{version}-%{release}
+Requires: ca-certificates
 Provides: bundled(python3-%{openshift}) = %{openshift_version}
 Provides: bundled(python3-%{ruamelyamlclib}) = %{ruamelyamlclib_version}
 Provides: bundled(python3-%{kubernetes}) = %{kubernetes_version}
@@ -1660,6 +1689,20 @@ Fence agent for IBM z/VM over IP.
 %endif
 
 %changelog
+* Tue Nov 17 2026 Arslan Ahmad <arahmad@redhat.com> - 4.2.1-129.32
+- bundled pyasn1: fix CVE-2026-119195 and CVE-2026-119197
+  Resolves: RHEL-296414, RHEL-297971
+
+* Thu Nov 12 2026 RHEL Packaging Agent <redhat-ymir-agent@redhat.com> - 4.2.1-129.31
+- bundled oauthlib: fix CVE-2026-118669
+- bundled pyasn1: fix CVE-2026-119196, CVE-2026-119194
+  Resolves: RHEL-294720, RHEL-296268, RHEL-296307
+
+* Fri Nov  6 2026 Arslan Ahmad <arahmad@redhat.com> - 4.2.1-129.30
+- ha-cloud-support: use system CA bundle from ca-certificates for bundled
+  certifi, httplib2 and botocore
+  Resolves: RHEL-297570, RHEL-297153, RHEL-295961
+
 * Thu Jul 30 2026 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.2.1-129.29
 - bundled pyasn1: fix CVE-2026-59886
   Resolves: RHEL-217923

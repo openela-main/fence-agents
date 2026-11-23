@@ -1,0 +1,19 @@
+--- a/google/httplib2/certs.py
++++ b/google/httplib2/certs.py
+@@ -23,6 +23,7 @@
+     os.path.dirname(os.path.abspath(__file__)), "cacerts.txt"
+ )
+ 
++RHEL_CA_CERTS = "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem"
+ 
+ def where():
+     env = os.environ.get("HTTPLIB2_CA_CERTS")
+@@ -35,7 +36,7 @@
+         return custom_ca_locater_where()
+     if certifi_available:
+         return certifi_where()
+-    return BUILTIN_CA_CERTS
++    return RHEL_CA_CERTS
+ 
+ 
+ if __name__ == "__main__":
