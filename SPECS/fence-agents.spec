@@ -9,7 +9,7 @@
 # bundles
 # azure
 %global oauthlib		oauthlib
-%global oauthlib_version	3.2.2
+%global oauthlib_version	4.0.1
 # kubevirt
 %global openshift		openshift
 %global openshift_version	0.12.1
@@ -47,7 +47,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.10.0
-Release: 122%{?alphatag:.%{alphatag}}%{?dist}.1
+Release: 122%{?alphatag:.%{alphatag}}%{?dist}.3
 License: GPLv2+ and LGPLv2+
 URL: https://github.com/ClusterLabs/fence-agents
 Source0: https://fedorahosted.org/releases/f/e/fence-agents/%{name}-%{version}.tar.gz
@@ -232,11 +232,16 @@ Patch1000: bz2217902-1-kubevirt-fix-bundled-dateutil-CVE-2007-4559.patch
 Patch1001: RHEL-146344-kubevirt-fix-bundled-pyasn1-CVE-2026-23490.patch
 Patch1002: RHEL-157203-1-kubevirt-fix-bundled-pyasn1-CVE-2026-30922.patch
 Patch1003: RHEL-217926-1-kubevirt-fix-bundled-pyasn1-CVE-2026-59886.patch
+Patch1004: RHEL-297592-1-kubevirt-certifi-use-system-ca-bundle-to-fix-CVEs.patch
 # cloud (x86_64 only)
 Patch2000: bz2217902-2-aws-azure-fix-bundled-dateutil-CVE-2007-4559.patch
 Patch2001: RHEL-142460-fix-bundled-pyasn1-CVE-2026-23490.patch
 Patch2002: RHEL-157203-2-google-fix-bundled-pyasn1-CVE-2026-30922.patch
 Patch2003: RHEL-217926-2-google-fix-bundled-pyasn1-CVE-2026-59886.patch
+Patch2004: RHEL-297592-2-azure-certifi-use-system-ca-bundle-to-fix-CVEs.patch
+Patch2005: RHEL-295951-google-httplib2-use-system-ca-bundle-to-fix-CVEs.patch
+Patch2006: RHEL-296924-aws-botocore-use-system-ca-bundle-to-fix-CVEs.patch
+Patch2007: RHEL-297592-3-aliyun-certifi-use-system-ca-bundle-to-fix-CVEs.patch
 
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ibm_powervs ibm_vpc ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump kubevirt lpar mpath nutanix_ahv redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
 %ifarch x86_64
@@ -532,6 +537,24 @@ rm -rf %{buildroot}
 mkdir -p %{buildroot}%{_usr}/lib/%{name}
 mv support %{buildroot}%{_usr}/lib/%{name}
 
+SUPPORT=%{buildroot}%{_usr}/lib/%{name}/support
+SP=lib/python%{python3_version}/site-packages
+
+# all archs: fence-agents-kubevirt
+/usr/bin/patch -t --no-backup-if-mismatch -p1 --fuzz=0 -d %{buildroot}%{_usr}/lib/%{name} < %{PATCH1004}
+rm $SUPPORT/kubevirt/$SP/certifi/cacert.pem
+
+%ifarch x86_64
+/usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 -d %{buildroot}%{_usr}/lib/%{name} < %{PATCH2004}
+/usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 -d %{buildroot}%{_usr}/lib/%{name} < %{PATCH2005}
+/usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 -d %{buildroot}%{_usr}/lib/%{name} < %{PATCH2006}
+/usr/bin/patch -t --no-backup-if-mismatch -p1 --fuzz=0 -d %{buildroot}%{_usr}/lib/%{name} < %{PATCH2007}
+rm $SUPPORT/azure/$SP/certifi/cacert.pem
+rm $SUPPORT/aliyun/$SP/aliyunsdkcore/vendored/requests/packages/certifi/cacert.pem
+rm $SUPPORT/google/$SP/httplib2/cacerts.txt
+rm $SUPPORT/aws/$SP/botocore/cacert.pem
+%endif
+
 export PYTHONPATH="%{buildroot}%{_usr}/lib/%{name}/support/common/lib/python%{python3_version}/site-packages:%{buildroot}%{_usr}/lib/%{name}/support/aliyun/lib/python%{python3_version}/site-packages:%{buildroot}%{_usr}/lib/%{name}/support/aws/lib/python%{python3_version}/site-packages:%{buildroot}%{_usr}/lib/%{name}/support/azure/lib/python%{python3_version}/site-packages:%{buildroot}%{_usr}/lib/%{name}/support/google/lib/python%{python3_version}/site-packages:%{buildroot}%{_usr}/lib/%{name}/support/kubevirt/lib/python%{python3_version}/site-packages"
 make install DESTDIR=%{buildroot}
 mkdir -p %{buildroot}/%{_unitdir}/
@@ -640,6 +663,7 @@ Summary: Support libraries for HA Cloud agents
 Requires: python3-cryptography python3-pysocks python3-requests python3-urllib3
 %ifarch x86_64
 Requires: awscli2
+Requires: ca-certificates
 # aliyun
 Provides: bundled(python-aliyun-sdk-core) = 2.16.0
 Provides: bundled(python-aliyun-sdk-ecs) = 4.24.82
@@ -1203,6 +1227,7 @@ Fence agent for use with kdump crash recovery service.
 License: GPLv2+ and LGPLv2+ and ASL 2.0 and BSD and BSD-2-Clause and BSD-3-Clause and ISC and MIT and MPL-2.0
 Summary: Fence agent for KubeVirt platform
 Requires: fence-agents-common = %{version}-%{release}
+Requires: ca-certificates
 Provides: bundled(python3-%{openshift}) = %{openshift_version}
 Provides: bundled(python3-%{kubernetes}) = %{kubernetes_version}
 Provides: bundled(python3-%{certifi}) = %{certifi_version}
@@ -1538,6 +1563,15 @@ are located on corosync cluster nodes.
 %endif
 
 %changelog
+* Fri Nov  6 2026 Arslan Ahmad <arahmad@redhat.com> - 4.10.0-122.3
+- ha-cloud-support: use system CA bundle from ca-certificates for bundled
+  certifi, httplib2 and botocore
+  Resolves: RHEL-297592, RHEL-295951, RHEL-296924
+
+* Fri Nov  6 2026 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-122.2
+- bundled python-oauthlib: upgrade to v4.0.1 to fix CVE-2026-118669
+  Resolves: RHEL-294711
+
 * Tue Oct 20 2026 Oyvind Albrigtsen <oalbrigt@redhat.com> - 4.10.0-122.1
 - bundled PyJWT: upgrade to v2.15.1 to fix CVE-2026-102266,
   CVE-2026-102267, CVE-2026-102268, CVE-2026-102271, and CVE-2026-102272
