@@ -24,9 +24,9 @@
 %global cachetools		cachetools
 %global cachetools_version	4.2.4
 %global pyasn1			pyasn1
-%global pyasn1_version		0.4.8
+%global pyasn1_version		0.6.5
 %global pyasn1modules		pyasn1-modules
-%global pyasn1modules_version	0.2.8
+%global pyasn1modules_version	0.4.2
 %global dateutil		dateutil
 %global dateutil_version	2.8.1
 %global pyyaml			PyYAML
@@ -47,7 +47,7 @@
 Name: fence-agents
 Summary: Set of unified programs capable of host isolation ("fencing")
 Version: 4.10.0
-Release: 122%{?alphatag:.%{alphatag}}%{?dist}.3
+Release: 122%{?alphatag:.%{alphatag}}%{?dist}.6
 License: GPLv2+ and LGPLv2+
 URL: https://github.com/ClusterLabs/fence-agents
 Source0: https://fedorahosted.org/releases/f/e/fence-agents/%{name}-%{version}.tar.gz
@@ -123,7 +123,7 @@ Source1602: %{kubernetes}-%{kubernetes_version}.tar.gz
 Source1603: %{certifi}-%{certifi_version}.tar.gz
 Source1604: %{googleauth}-%{googleauth_version}.tar.gz
 Source1605: %{pyasn1}-%{pyasn1_version}.tar.gz
-Source1606: %{pyasn1modules}-%{pyasn1modules_version}.tar.gz
+Source1606: pyasn1_modules-%{pyasn1modules_version}.tar.gz
 Source1607: %{pyyaml}-%{pyyaml_version}.tar.gz
 ## rsa is dependency for "pip install",
 ## but gets removed to use cryptography lib instead
@@ -229,19 +229,13 @@ Patch82: RHEL-187353-fence_gce-fail-immediately-with-import-error.patch
 ### HA support libs/utils ###
 # all archs
 Patch1000: bz2217902-1-kubevirt-fix-bundled-dateutil-CVE-2007-4559.patch
-Patch1001: RHEL-146344-kubevirt-fix-bundled-pyasn1-CVE-2026-23490.patch
-Patch1002: RHEL-157203-1-kubevirt-fix-bundled-pyasn1-CVE-2026-30922.patch
-Patch1003: RHEL-217926-1-kubevirt-fix-bundled-pyasn1-CVE-2026-59886.patch
-Patch1004: RHEL-297592-1-kubevirt-certifi-use-system-ca-bundle-to-fix-CVEs.patch
+Patch1001: RHEL-297592-1-kubevirt-certifi-use-system-ca-bundle-to-fix-CVEs.patch
 # cloud (x86_64 only)
 Patch2000: bz2217902-2-aws-azure-fix-bundled-dateutil-CVE-2007-4559.patch
-Patch2001: RHEL-142460-fix-bundled-pyasn1-CVE-2026-23490.patch
-Patch2002: RHEL-157203-2-google-fix-bundled-pyasn1-CVE-2026-30922.patch
-Patch2003: RHEL-217926-2-google-fix-bundled-pyasn1-CVE-2026-59886.patch
-Patch2004: RHEL-297592-2-azure-certifi-use-system-ca-bundle-to-fix-CVEs.patch
-Patch2005: RHEL-295951-google-httplib2-use-system-ca-bundle-to-fix-CVEs.patch
-Patch2006: RHEL-296924-aws-botocore-use-system-ca-bundle-to-fix-CVEs.patch
-Patch2007: RHEL-297592-3-aliyun-certifi-use-system-ca-bundle-to-fix-CVEs.patch
+Patch2001: RHEL-297592-2-azure-certifi-use-system-ca-bundle-to-fix-CVEs.patch
+Patch2002: RHEL-295951-google-httplib2-use-system-ca-bundle-to-fix-CVEs.patch
+Patch2003: RHEL-296924-aws-botocore-use-system-ca-bundle-to-fix-CVEs.patch
+Patch2004: RHEL-297592-3-aliyun-certifi-use-system-ca-bundle-to-fix-CVEs.patch
 
 %global supportedagents amt_ws apc apc_snmp bladecenter brocade cisco_mds cisco_ucs compute drac5 eaton_snmp emerson eps evacuate hpblade ibmblade ibm_powervs ibm_vpc ifmib ilo ilo_moonshot ilo_mp ilo_ssh intelmodular ipdu ipmilan kdump kubevirt lpar mpath nutanix_ahv redfish rhevm rsa rsb sbd scsi vmware_rest vmware_soap wti
 %ifarch x86_64
@@ -507,15 +501,9 @@ sed -i -e "s/#PYTHON3_VERSION#/%{python3_version}/" %{_sourcedir}/*.patch make/*
 # regular patch doesnt work in build-section
 pushd support
 /usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=2 < %{PATCH1000}
-/usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 < %{PATCH1001}
-/usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=2 < %{PATCH1002}
-/usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 < %{PATCH1003}
 
 %ifarch x86_64
 /usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=2 < %{PATCH2000}
-/usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 < %{PATCH2001}
-/usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=2 < %{PATCH2002}
-/usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 < %{PATCH2003}
 %endif
 popd
 
@@ -541,14 +529,14 @@ SUPPORT=%{buildroot}%{_usr}/lib/%{name}/support
 SP=lib/python%{python3_version}/site-packages
 
 # all archs: fence-agents-kubevirt
-/usr/bin/patch -t --no-backup-if-mismatch -p1 --fuzz=0 -d %{buildroot}%{_usr}/lib/%{name} < %{PATCH1004}
+/usr/bin/patch -t --no-backup-if-mismatch -p1 --fuzz=0 -d %{buildroot}%{_usr}/lib/%{name} < %{PATCH1001}
 rm $SUPPORT/kubevirt/$SP/certifi/cacert.pem
 
 %ifarch x86_64
-/usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 -d %{buildroot}%{_usr}/lib/%{name} < %{PATCH2004}
-/usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 -d %{buildroot}%{_usr}/lib/%{name} < %{PATCH2005}
-/usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 -d %{buildroot}%{_usr}/lib/%{name} < %{PATCH2006}
-/usr/bin/patch -t --no-backup-if-mismatch -p1 --fuzz=0 -d %{buildroot}%{_usr}/lib/%{name} < %{PATCH2007}
+/usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 -d %{buildroot}%{_usr}/lib/%{name} < %{PATCH2001}
+/usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 -d %{buildroot}%{_usr}/lib/%{name} < %{PATCH2002}
+/usr/bin/patch --no-backup-if-mismatch -p1 --fuzz=0 -d %{buildroot}%{_usr}/lib/%{name} < %{PATCH2003}
+/usr/bin/patch -t --no-backup-if-mismatch -p1 --fuzz=0 -d %{buildroot}%{_usr}/lib/%{name} < %{PATCH2004}
 rm $SUPPORT/azure/$SP/certifi/cacert.pem
 rm $SUPPORT/aliyun/$SP/aliyunsdkcore/vendored/requests/packages/certifi/cacert.pem
 rm $SUPPORT/google/$SP/httplib2/cacerts.txt
@@ -1563,6 +1551,11 @@ are located on corosync cluster nodes.
 %endif
 
 %changelog
+* Fri Nov 13 2026 Arslan Ahmad <arahmad@redhat.com> - 4.10.0-122.6
+- bundled pyasn1: upgrade pyasn1 to v0.6.5 and pyasn1-modules to 0.4.2
+  to fix CVE-2026-119194, CVE-2026-119195, CVE-2026-119196 and CVE-2026-119197
+  Resolves: RHEL-296315, RHEL-296421, RHEL-296273, RHEL-297979
+
 * Fri Nov  6 2026 Arslan Ahmad <arahmad@redhat.com> - 4.10.0-122.3
 - ha-cloud-support: use system CA bundle from ca-certificates for bundled
   certifi, httplib2 and botocore
